@@ -1,6 +1,6 @@
 # HARNESS-014 · 真实项目接入验证（yuwen-game / cat-ai-assistant）
 
-- **状态**：review（本报告即交付物；授权与后续接入批次由用户决定，不代行登记任何队列）
+- **状态**：fix-done（调查报告 + 用户授权的三项执行批均已完成，见 §九；复核归 GPT/用户）
 - **优先级**：高（独立工程复用能力的首个双项目实证）
 - **责任角色**：执行工程师（GLM-5.3 Flash / ZCode）
 - **依赖**：HARNESS-013（独立工程拆分，已通过 GPT 验收）；基线 = ai-harness `master` @ `358d65c`（v0.3.0）
@@ -180,3 +180,34 @@ node /Users/baixuefeng01/spaces/ai-harness/harness.ts --root /Users/baixuefeng01
 1. **复用能力实证通过**：yuwen-game 零改动即用（七命令 + 双端逐字节一致）；cat-ai-assistant 经 /tmp 模拟证明**一次配置 + 看板表头/状态卫生的小型人工批次**即可接入，全程不新建账本、不复制 harness 源码进业务仓、不改 harness 一行代码。
 2. **兼容性结论**：状态词汇（大写归一 + CJK 括注容忍 + 自定义非调度分组）、模型路由（角色关键词全覆盖）、ID 形制（多段正则）三方面均找到无改码适配路径；fail-closed 行为（未知状态/依赖异常/待授权/执行白名单）在两个真实数据集上全部按设计工作。
 3. **待用户决策**：①喵懂接入批是否执行（6.2 方案，写入仅 `harness.config.json` + CURRENT_SPRINT.md 表内改造）；②语林队列卫生三项是否择机清理；③均不阻塞，harness 侧无后续任务欠账。
+
+## 九、执行批实录（2026-12-03，用户三项授权后）
+
+用户批复：①执行喵懂接入批；②清理语林队列卫生三项；③看板体量按建议归档。本批对两个业务仓库的写入如下（**均未提交 git**，留在工作区供 GPT/用户复核；未改任何任务状态语义之外的内容、未代行任何状态流转）：
+
+### 9.1 语林（yuwen-game）
+
+| 写入 | 内容 | 验证 |
+|---|---|---|
+| 新增 `docs/workflow/tasks/FLOW-012.md` | 按仓库 TASK_TEMPLATE 撰写任务定义（口令验证明文环境降级闸；状态行 ready 与队列一致，领取/交付节留白待执行者补） | `prompt FLOW-012` 由 TASKDOC_MISSING 拒绝转为正例生成；`dispatch FLOW-012` DRY-RUN 通过 |
+| 队列 2 格修正 | FLOW-013 依赖列「整批终验等 D1/E1 复验」→ `FLOW-010`（按其任务文档「E 批须等 FLOW-010 accepted」转录）；FLOW-014「实体 iPad 留整批终验」→ `无`（任务文档已载「本批待实体 iPad 终验」，门槛注记非任务依赖） | `status` 两行 ⚠依赖字段异常 清零、解析警告清零；FLOW-013 显示 `依赖:FLOW-010:review` 如实 |
+
+### 9.2 喵懂（cat-ai-assistant）
+
+| 写入 | 内容 |
+|---|---|
+| 新增 `harness.config.json`（仓库根，1.5K） | 6.2 拟议配置原样落位（queuePath=CURRENT_SPRINT.md / tasksDir=design-v1 / 多段 idPattern / running·done·superseded 自定义状态进非调度分组），加载通过全部 F2/F3 硬化校验 |
+| `docs/CURRENT_SPRINT.md` 重构（179,543 → 21,004 字节，−88%） | ①新增「## 工单队列（机器可读）」节：表头改 `角色 / 主负责人`+`任务/交付`，29 既有行依赖列卫生（散文→工单 ID/无，注记移入交付列），3 行自由文本状态词元化（RUNNING/DONE×2），增补 10 行新纪元工单（PRODUCT-BENCHMARK/CLINIC-* 系，状态按看板叙事已宣告值转录）；②工单看板叙事保留 9 组活账（PRODUCT-BENCHMARK ×3 产品决策待办、A2UI 发布+复验、DEMO+GLM 待处理缺陷、APPETITE、LIVE-001-RUN、CLINIC-SESSION 复验），109 组已收口叙事**原样随迁**归档；③冻结候选表/用户后续决策点/进度节原样保留 |
+| 新增 `docs/design-v1/SPRINT_ARCHIVE_20261203.md`（159,316 字节） | 归档承接全部随迁内容（含看板脚注与 UI-001 历史实施记录节），字节守恒核对：新看板 21,004 + 归档 159,316 ≈ 原文件 + 归档头注，零删除 |
+| 新增 `docs/design-v1/CLINIC_GENUI_APPETITE_001.md` | 唯一 READY 工单的任务文档（内容自看板 Codex 复现叙事转录：候选 `3599f44`、修复口径、验证证据、未验边界），队列行挂链 |
+
+**七命令真实仓复验（接入后）**：status（39 任务、未知状态 0、分类汇总正确）／next（推荐 APPETITE-001，flash 路由）／task（CLINIC-SESSION-001 队列登记+实施单全文）／prompt（正例 15,962 字节）／review（正例 27,195 字节，证据索引全部 ✓ 真实存在）／providers／dispatch（DRY-RUN，zcode 人工接续）——全部通过。
+
+**体量效果**：prompt/review 提示词从「全量看板（179.5K）+任务文档」量级降至 16K/27K——归档后表前内容仅剩更新说明+冻结候选表+9 组活账。
+
+### 9.3 边界与遗留
+
+- 两业务仓库的改动**未提交**（语林工作区另有其既有未提交验收材料；喵懂 CURRENT_SPRINT.md 原有 staged 版本未动，本轮改动叠加于工作区）——提交时点与方式归各仓库负责流程。
+- 喵懂旧 P0 纪工单的 26 行「⚠任务文档缺失」告警保留（历史工单不补文档；告警仅提示 task/prompt/review 拒绝，不影响 status/next 归类）。
+- 喵懂 AGENTS.md「开工必读」未加 harness 入口提及（协议入口文档归 GPT/用户编辑）；日常用法见本报告 6.1/6.2。
+- 遗留开放项（非本轮范围）：看板「GLM 待处理的展示缺陷」（i18n `%{…}` 插值）尚无工单 ID，待 GPT/用户立项；APPETITE-001 发布授权、A2UI 真实 MiMo/真机验收归用户。
