@@ -1,0 +1,6 @@
+{
+  "project": "locked",
+  "queuePath": "docs/workflow/TASK_QUEUE.md",
+  "tasksDir": "docs/workflow/tasks",
+  "workflowDoc": "docs/AI_WORKFLOW.md"
+}

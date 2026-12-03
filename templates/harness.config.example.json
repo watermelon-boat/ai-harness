@@ -1,0 +1,20 @@
+{
+  "$comment": "ai-harness 通用项目配置模板。复制到使用方仓库根并改名 harness.config.json，按需增删。全部键均可省略（省略 = 内置默认布局）；harness 只读本文件与任务队列，绝不写任何文件。逐键说明见仓库根 README「配置：适配其他仓库」节。注意三条 fail-closed 硬约束：① statuses 分组互斥（同一状态不得进两个分组，否则 CONFIG_INVALID 全命令停机）；② 可调度入口分组 executable/reviewable 成员锚定为协议字面量（ready/changes_requested、review/fix-done），配置只能收紧不能换成员，自定义状态只能登记进 known + 非调度分组；③ 默认待授权状态（proposed）不可被移出 pendingAuth，协议可调度字面量也不可被塞进 pendingAuth——授权唯一正路 = 人工在 TASK_QUEUE.md 流转队列状态。",
+  "project": "my-repo",
+  "queuePath": "docs/workflow/TASK_QUEUE.md",
+  "tasksDir": "docs/workflow/tasks",
+  "workflowDoc": "docs/AI_WORKFLOW.md",
+  "templateDoc": "docs/workflow/TASK_TEMPLATE.md",
+  "repoDirs": ["packages", "services"],
+  "idPattern": "^[A-Z][A-Z0-9]*-[0-9]{3,}$",
+  "priorityPattern": "^P([0-9]+)$",
+  "statuses": {
+    "known": ["proposed", "ready", "doing", "review", "changes_requested", "accepted", "blocked", "fix-done"],
+    "done": ["accepted"],
+    "reviewable": ["review", "fix-done"],
+    "executable": ["ready", "changes_requested"],
+    "pendingAuth": ["proposed"],
+    "inProgress": ["doing"],
+    "blocked": ["blocked"]
+  }
+}

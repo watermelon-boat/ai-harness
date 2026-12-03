@@ -1,0 +1,7 @@
+{
+  "project": "mini",
+  "queuePath": "queue/BOARD.md",
+  "tasksDir": "cards",
+  "workflowDoc": "WORKFLOW.md",
+  "idPattern": "^T-[0-9]{3}$"
+}
