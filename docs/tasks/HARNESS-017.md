@@ -64,3 +64,10 @@ node harness.ts --root /path/to/local/project snapshot > /tmp/project.snapshot.j
 - P3：`package-lock.json` 顶层与 `packages[""]` 两处版本同步为 `0.3.2`。
 - P3：README `mini` 节选按实际导出校准——`queue/BOARD.md`、`cards/T-002.md`、`queueLine: 9`、`role`/`duty` 与 `warnings` 均取真实值，保留依赖工单与 `alternativeIds`。
 - 验证：`npm test` 179/179（较验收基线 +2），`npm run typecheck` exit 0。
+
+## GPT 复验 · 2026-12-04
+
+- 结论：`accepted`。v0.3.2 的 v1 快照可用于派发 HARNESS-018。
+- 验收基线：`f86d760` 解决三项返修。`3bbcc1b` 补齐 Windows 分支测试所需的临时目录。Node 22.20.0 / macOS 独立复跑 179/179，类型检查通过。Windows 路径语义已用 `node:path.win32` 核对，Windows 原生运行未验。
+- 语林和喵懂当前工作区均完成 `status`、`next`、`snapshot` 对照。语林 16 项、推荐 `FLOW-012`，喵懂 42 项、推荐 `CLINIC-GENUI-APPETITE-001`。两仓在同一次复验中与 `6de3ff6` 的完整快照对比，除 `generatedAt` 外完全一致。
+- README 节选与实时 `mini` 导出逐字段一致，CLI、包与锁文件版本均为 0.3.2。看板验收用完整快照，并按 v1 契约呈现 `null` 来源路径。

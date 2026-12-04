@@ -6,7 +6,7 @@
 
 ## 项目一句话简介
 
-**ai-harness**：多模型协作**只读 CLI + 最小调度框架**（独立工程，v0.3.0 起自 yuwen-game `tools/harness/` 复制拆分而来）——七命令（status/next/task/prompt/review/providers/dispatch）把「查任务 → 选模型 → 拼上下文 → 复制提示词」的人工循环压缩成命令；`providers`/`dispatch` 把模型通道、授权状态与调度计划显式化。**运行时零 npm 依赖**（纯 Node 原生能力 + TypeScript 直跑，Node ≥ 22.18），devDependencies（typescript/@types/node）仅 typecheck 用。使用方项目（如 yuwen-game）只保留项目配置（`harness.config.json`）、任务队列（`TASK_QUEUE.md`）与研发规范——harness 源码零项目预设。
+**ai-harness**：多模型协作**只读 CLI + 最小调度框架**（独立工程，v0.3.0 起自 yuwen-game `tools/harness/` 复制拆分而来）。`status`、`next`、`task`、`prompt`、`review` 支持人工交接，`providers`、`dispatch` 展示模型通道、授权状态与调度计划，`snapshot` 输出供界面使用的版本化 JSON。**运行时零 npm 依赖**（纯 Node 原生能力 + TypeScript 直跑，Node ≥ 22.18），devDependencies（typescript/@types/node）仅 typecheck 用。使用方项目（如 yuwen-game）只保留项目配置（`harness.config.json`）、任务队列（`TASK_QUEUE.md`）与研发规范，harness 源码零项目预设。
 
 ## 文件地图
 
@@ -21,8 +21,9 @@
 | `src/dispatch.ts` | 调度闸门链 + dry-run 计划 + `--run` 执行白名单 |
 | `src/adapters.ts` | 统一 Provider Adapter 接口（buildPlan/execute；本轮仅 MockAdapter 实现 execute） |
 | `src/render.ts` | 终端渲染（status/next/task/providers/dispatch 文案） |
+| `src/snapshot.ts` | 从现有任务视图投影 v1 JSON 快照 |
 | `src/types.ts` | 全部类型定义 |
-| `tests/*.test.mjs` | 168 用例 8 组（config/queue/model/prompt/cli/provider/hardening/decouple）+ fixtures（mini=合法最小仓库 / locked=配置硬化场景） |
+| `tests/*.test.mjs` | 179 用例 9 组（含 snapshot 与权限回归）+ fixtures（mini=合法最小仓库 / locked=配置硬化场景） |
 | `templates/` | 使用方项目配置模板（`harness.config.example.json`） |
 | `docs/tasks/` | harness 自身任务沿革与验收报告（HARNESS-001~…，拆分时自 yuwen-game 随迁） |
 
@@ -32,7 +33,7 @@
 
 1. **只读哲学**：harness 绝不写任何文件、绝不更新 TASK_QUEUE——队列是唯一状态事实源，状态流转只能由人工在队列完成。任何「顺手帮你更新状态」的功能都是架构回退。
 2. **授权边界是代码级硬闸**：`src/dispatch.ts` 的 `EXECUTABLE_ADAPTERS = ['mock']` 白名单**配置改不动**——真实通道（opencode-glm 等）调用一律 `DISPATCH_EXEC_NOT_OPEN`。放开真实执行 = 架构级决策，必须由用户显式批准并另开任务。
-3. **`--force` 不可越过授权**：`proposed`（待授权）任务的 prompt/review/dispatch 拒绝不因 `--force`/`--channel` 放松（可越过 `--force` 的只有「依赖未完成」这一类用户明示授权场景，见 README 七命令表）。
+3. **`--force` 不可越过授权**：`proposed`（待授权）任务的 prompt/review/dispatch 拒绝不因 `--force`/`--channel` 放松（可越过 `--force` 的只有「依赖未完成」这一类用户明示授权场景，见 README 命令一览）。
 4. **env 只查在场性**：`process.env[k] !== undefined`——绝不读取/展示环境变量的值，绝不碰任何应用的登录凭据文件。
 5. **计划不含 `--auto`**：dispatch 生成的调用计划不得包含自动批准工具权限的旗标；OpenCode 形态恒为 `--standalone --agent plan --archived` 只读版（HARNESS-010 验证口径）。
 6. **配置硬化锚点不得弱化**（`src/config.ts`，回归测试锁定在 hardening.test.mjs）：
@@ -53,8 +54,8 @@ npm test                            # node --test tests/*.test.mjs
 npm run typecheck                   # 本地 typescript，exit 0
 
 # 跨仓库行为核对（使用方仓库在位时）：
-node harness.ts --root <使用方仓库根> status|next|task <ID>|prompt <ID>|review <ID>|providers|dispatch <ID>
-# 期望：七命令读取该项目配置与队列，行为符合任务状态、依赖和授权规则。
+node harness.ts --root <使用方仓库根> status|next|task <ID>|prompt <ID>|review <ID>|providers|dispatch <ID>|snapshot
+# 期望：CLI 读取该项目配置与队列，行为符合任务状态、依赖和授权规则，快照与 status/next 口径一致。
 ```
 
 ## 任务与协作纪律
@@ -63,4 +64,4 @@ node harness.ts --root <使用方仓库根> status|next|task <ID>|prompt <ID>|re
 - 大批次会静默失败的历史教训沿用使用方仓库纪律：复杂任务拆 ≤4 个改动点的批次，逐批执行、逐批验证、逐批报告；报告可疑先用 `git status` 核实。
 - 提交纪律：本仓库**无远程**——commit 即本地存档点，不推送、不部署；版本号随用户可见的行为变更递增（package.json `version`）。
 
-*最后更新：2026-12-04（HARNESS-015 语林旧入口退役，HARNESS-016 队列解析硬化）*
+*最后更新：2026-12-04（HARNESS-017 快照验收）*

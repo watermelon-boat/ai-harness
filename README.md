@@ -221,7 +221,7 @@ harness 错误 [TASK_NOT_AUTHORIZED]：FLOW-004 状态为 proposed（待授权�
 ```bash
 cd /path/to/ai-harness
 npm install --no-audit --no-fund   # 首次：装本地 devDependencies（typecheck 用）
-npm test                           # 或：node --test tests/*.test.mjs（168 用例，8 组：config/queue/model/prompt/cli/provider/hardening/decouple）
+npm test                           # 或：node --test tests/*.test.mjs（179 用例，含快照与权限回归）
 npm run typecheck                  # 本地 typescript（零运行时依赖不变）
 ```
 
