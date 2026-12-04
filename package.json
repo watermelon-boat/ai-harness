@@ -1,6 +1,6 @@
 {
   "name": "ai-harness",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "private": true,
   "type": "module",
   "description": "ai-harness · 多模型协作只读 CLI（status/next/task/prompt/review）+ 最小调度框架（providers/dispatch；仅 mock 可执行）——项目专属布局经项目根 harness.config.json 提供",

@@ -181,3 +181,65 @@ export interface ModelRoutingConfig {
   /** 审查任务固定路由（review/fix-done 状态的 dispatch 目标）。 */
   reviewer: ModelRouteRule;
 }
+
+// ---- HARNESS-017 · 可视化协作台 JSON 快照契约 v1 ----
+
+export type SnapshotDiagnosticCode =
+  | 'TASK_STATUS_UNKNOWN'
+  | 'TASKDOC_MISSING'
+  | 'TASKDOC_STATUS_CONFLICT'
+  | 'TASK_DEP_CYCLE'
+  | 'TASK_DEPS_INVALID';
+
+export interface SnapshotDependency {
+  id: string;
+  status: string;
+  category: StatusCategory;
+  ok: boolean;
+  missing: boolean;
+}
+
+export interface SnapshotDocument {
+  path: string | null;
+  exists: boolean;
+  statusConflict: boolean;
+}
+
+export interface SnapshotTask {
+  id: string;
+  status: string;
+  statusRaw: string;
+  category: StatusCategory;
+  priority: string;
+  role: string;
+  summary: string;
+  queueLine: number;
+  queueReady: boolean;
+  blocker: string | null;
+  dependencies: SnapshotDependency[];
+  document: SnapshotDocument;
+  diagnosticCodes: SnapshotDiagnosticCode[];
+}
+
+export type SnapshotNext =
+  | {
+      kind: 'execute';
+      taskId: string;
+      model: ModelRec;
+      alternativeIds: string[];
+    }
+  | {
+      kind: 'none';
+    };
+
+export interface SnapshotV1 {
+  schemaVersion: 1;
+  generatedAt: string;
+  project: {
+    name: string;
+    queuePath: string | null;
+  };
+  tasks: SnapshotTask[];
+  next: SnapshotNext;
+  warnings: string[];
+}

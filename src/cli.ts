@@ -7,10 +7,11 @@ import { buildExecPrompt, buildReviewPrompt } from './prompt.ts';
 import { renderNext, renderStatus, renderTask, renderProviders, renderDispatch } from './render.ts';
 import { loadTaskDoc } from './taskdoc.ts';
 import { buildDispatch } from './dispatch.ts';
+import { buildSnapshot } from './snapshot.ts';
 import { HarnessError, type TaskView } from './types.ts';
 import { resolve } from 'node:path';
 
-export const VERSION = '0.3.1';
+export const VERSION = '0.3.2';
 
 const USAGE = `harness ${VERSION} · Hybrid Harness M4（多模型协作只读 CLI + 最小调度框架）
 
@@ -24,6 +25,7 @@ const USAGE = `harness ${VERSION} · Hybrid Harness M4（多模型协作只读 C
   review <ID>            独立审查：证据索引（存在性核对）+ 审查提示词
   providers              模型通道一览：接入方式、授权状态、可调度性与审批要求
   dispatch <ID>          调度计划（默认 dry-run 不发起模型调用；本轮仅 mock 可 --run）
+  snapshot               输出 v1 JSON 快照（stdout 仅含单个 JSON 对象，供界面消费）
 
 选项：
   --root <目录>    项目根目录（默认：自 cwd 向上发现 harness.config.json / git 根）
@@ -182,6 +184,13 @@ export function run(argv: string[]): number {
         const view = mustFindTask(views, id);
         const outcome = buildDispatch(view, queue, cfg, { channel: args.channel, force: args.force, run: args.run });
         process.stdout.write(renderDispatch(outcome, view) + '\n');
+        return 0;
+      }
+      case 'snapshot': {
+        if (args.positionals.length > 0) throw new HarnessError('ARG_EXTRA', 'snapshot 不接受位置参数');
+        if (args.force || args.run || args.channel) throw new HarnessError('ARG_UNKNOWN', 'snapshot 不支持 --force/--channel/--run（只读快照）');
+        const snap = buildSnapshot(queue, views, cfg);
+        process.stdout.write(JSON.stringify(snap, null, 2) + '\n');
         return 0;
       }
       default:

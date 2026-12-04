@@ -27,11 +27,12 @@ node /path/to/ai-harness/harness.ts prompt <ID>     # 须可执行（授权+依�
 node /path/to/ai-harness/harness.ts review FLOW-003 # 须待审查（review/fix-done）
 node /path/to/ai-harness/harness.ts providers       # 模型通道一览（授权/可调度性/审批要求）
 node /path/to/ai-harness/harness.ts dispatch <ID>   # 调度计划（默认 dry-run）
+node /path/to/ai-harness/harness.ts snapshot        # 输出 v1 JSON 快照（供界面消费）
 ```
 
 也可以从任意子目录运行：配置自 cwd 向上发现（使用方仓库根 `harness.config.json`）。
 
-## 七命令
+## 命令一览
 
 | 命令 | 作用 | 关键闸门 |
 |---|---|---|
@@ -42,6 +43,69 @@ node /path/to/ai-harness/harness.ts dispatch <ID>   # 调度计划（默认 dry-
 | `review <ID>` | 审查提示词 + 证据索引（自动提取文档内路径并核对存在性） | 仅 `review`/`fix-done`（协议级锚定，见「配置硬化」）可审 |
 | `providers` | 模型通道一览：接入方式、订阅授权状态、可调度性、审批要求与路由表 | 只读；`--force/--channel/--run` 均拒绝 |
 | `dispatch <ID>` | 读取任务 → 解析通道 → 生成调度计划（**默认 dry-run 不发起模型调用**） | 未授权（`proposed`）拒绝且 `--force/--channel` 不可越过；未确认授权通道拒绝（`PROVIDER_AUTH_UNCONFIRMED`）；本轮无适配器通道拒绝（`PROVIDER_NOT_DISPATCHABLE`）；复用 prompt/review 依赖与文档闸门；`--run` 仅 mock 通道可用（代码级白名单 `EXECUTABLE_ADAPTERS`，配置不可放开），其余一律 `DISPATCH_EXEC_NOT_OPEN` |
+| `snapshot` | 输出 v1 JSON 快照（stdout 仅含单个 JSON 对象与换行，供可视化协作台消费） | 只读、无位置参数；`--force/--channel/--run` 均拒绝；配置/队列/参数错误走 stderr、exit 1 且 stdout 为空 |
+
+### JSON 快照（`snapshot`，v1 契约）
+
+`snapshot` 复用现有配置加载、队列解析、视图构建与推荐逻辑，采用严格字段白名单——不附加原始配置、任务全文、提示词、调度命令、环境变量或凭据。
+
+```bash
+# 查看夹具快照
+node harness.ts --root tests/fixtures/mini snapshot
+
+# 安全重定向到临时文件（避免写入业务仓）
+node harness.ts --root /path/to/local/project snapshot > /tmp/project.snapshot.json
+```
+
+关键字段：
+- `schemaVersion`：固定整数 `1`
+- `generatedAt`：UTC ISO 8601 生成时刻
+- `project`：`{ name, queuePath }`（路径统一 `/` 分隔，超出项目根外时为 `null`）
+- `tasks[]`：保持队列行序，含 `id`、`status`、`statusRaw`、`category`、`priority`、`role`、`summary`、`queueLine`、`queueReady`、`blocker`、`dependencies[]`、`document`（`{ path, exists, statusConflict }`）、`diagnosticCodes[]`（`TASK_STATUS_UNKNOWN` / `TASKDOC_MISSING` / `TASKDOC_STATUS_CONFLICT` / `TASK_DEP_CYCLE` / `TASK_DEPS_INVALID`）
+- `next`：`{ kind: "execute", taskId, model, alternativeIds }` 或 `{ kind: "none" }`
+- `warnings[]`：队列解析器的非致命警告文本（合法空队列时 `tasks` 为空、`next.kind` 为 `"none"`）
+
+JSON 示例（节选）：
+
+```json
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-04T00:00:00.000Z",
+  "project": { "name": "mini", "queuePath": "TASK_QUEUE.md" },
+  "tasks": [
+    {
+      "id": "T-002",
+      "status": "ready",
+      "statusRaw": "ready",
+      "category": "executable",
+      "priority": "P0",
+      "role": "GLM-5.3 Flash / ZCode",
+      "summary": "可执行任务",
+      "queueLine": 6,
+      "queueReady": true,
+      "blocker": null,
+      "dependencies": [
+        { "id": "T-001", "status": "accepted", "category": "done", "ok": true, "missing": false }
+      ],
+      "document": { "path": "tasks/T-002.md", "exists": true, "statusConflict": false },
+      "diagnosticCodes": []
+    }
+  ],
+  "next": {
+    "kind": "execute",
+    "taskId": "T-002",
+    "model": {
+      "channel": "zcode",
+      "model": "GLM-5.3 Flash",
+      "app": "ZCode",
+      "kind": "exec",
+      "duty": "常规页面/组件/样式/脚本实现"
+    },
+    "alternativeIds": ["T-009"]
+  },
+  "warnings": []
+}
+```
 
 退出码：`0` 正常（含「当前无可执行」这类信息性结果）；`1` 错误（错误码 + 人话信息走 stderr）。
 
