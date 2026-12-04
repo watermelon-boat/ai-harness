@@ -11,7 +11,7 @@ import { buildSnapshot } from './snapshot.ts';
 import { HarnessError, type TaskView } from './types.ts';
 import { resolve } from 'node:path';
 
-export const VERSION = '0.3.2';
+export const VERSION = '0.4.0';
 
 const USAGE = `harness ${VERSION} · Hybrid Harness M4（多模型协作只读 CLI + 最小调度框架）
 

@@ -6,7 +6,7 @@
 
 ## 项目一句话简介
 
-**ai-harness**：多模型协作**只读 CLI + 最小调度框架**（独立工程，v0.3.0 起自 yuwen-game `tools/harness/` 复制拆分而来）。`status`、`next`、`task`、`prompt`、`review` 支持人工交接，`providers`、`dispatch` 展示模型通道、授权状态与调度计划，`snapshot` 输出供界面使用的版本化 JSON。**运行时零 npm 依赖**（纯 Node 原生能力 + TypeScript 直跑，Node ≥ 22.18），devDependencies（typescript/@types/node）仅 typecheck 用。使用方项目（如 yuwen-game）只保留项目配置（`harness.config.json`）、任务队列（`TASK_QUEUE.md`）与研发规范，harness 源码零项目预设。
+**ai-harness**：多模型协作**只读 CLI + 最小调度框架 + 本地只读看板**（独立工程，v0.3.0 起自 yuwen-game `tools/harness/` 复制拆分而来）。`status`、`next`、`task`、`prompt`、`review` 支持人工交接，`providers`、`dispatch` 展示模型通道、授权状态与调度计划，`snapshot` 输出供界面使用的版本化 JSON，`viewer/` 静态页面导入该 JSON 呈现多项目看板与交接短句（v0.4.0，HARNESS-018）。**运行时零 npm 依赖**（纯 Node 原生能力 + TypeScript 直跑，Node ≥ 22.18；看板为纯静态文件零外部资源），devDependencies（typescript/@types/node）仅 typecheck 用。使用方项目（如 yuwen-game）只保留项目配置（`harness.config.json`）、任务队列（`TASK_QUEUE.md`）与研发规范，harness 源码零项目预设。
 
 ## 文件地图
 
@@ -23,7 +23,8 @@
 | `src/render.ts` | 终端渲染（status/next/task/providers/dispatch 文案） |
 | `src/snapshot.ts` | 从现有任务视图投影 v1 JSON 快照 |
 | `src/types.ts` | 全部类型定义 |
-| `tests/*.test.mjs` | 179 用例 9 组（含 snapshot 与权限回归）+ fixtures（mini=合法最小仓库 / locked=配置硬化场景） |
+| `viewer/` | 本地只读看板静态入口（`index.html` + `app.css` + `app.js` 经典脚本：多快照导入、筛选、一层依赖、交接短句；外部字符串一律 textContent 渲染；tests/viewer.test.mjs 守结构锚） |
+| `tests/*.test.mjs` | 197 用例 10 组（含 snapshot、viewer 与权限回归）+ fixtures（mini=合法最小仓库 / locked=配置硬化场景） |
 | `templates/` | 使用方项目配置模板（`harness.config.example.json`） |
 | `docs/tasks/` | harness 自身任务沿革与验收报告（HARNESS-001~…，拆分时自 yuwen-game 随迁） |
 
@@ -64,4 +65,4 @@ node harness.ts --root <使用方仓库根> status|next|task <ID>|prompt <ID>|re
 - 大批次会静默失败的历史教训沿用使用方仓库纪律：复杂任务拆 ≤4 个改动点的批次，逐批执行、逐批验证、逐批报告；报告可疑先用 `git status` 核实。
 - 提交纪律：本仓库**无远程**——commit 即本地存档点，不推送、不部署；版本号随用户可见的行为变更递增（package.json `version`）。
 
-*最后更新：2026-12-04（HARNESS-017 快照验收）*
+*最后更新：2026-12-04（HARNESS-018 本地只读看板首版）*

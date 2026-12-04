@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>harness 看板 · 本地只读</title>
+  <link rel="stylesheet" href="./app.css">
+</head>
+<body>
+  <header class="site-header">
+    <h1>harness 看板</h1>
+    <p class="tagline">本地只读 · 导入 <code>harness snapshot</code> 的 v1 JSON · 数据仅保留在当前页面会话，刷新即回到导入入口，绝不写任何文件</p>
+  </header>
+
+  <!-- 导入区：任何时刻都可继续追加快照 -->
+  <section class="import-zone" aria-label="导入快照">
+    <label class="import-button" for="file-input">选择快照 JSON（可多选）</label>
+    <input id="file-input" type="file" accept=".json,application/json" multiple>
+    <p class="import-hint">生成命令：<code>node /path/to/ai-harness/harness.ts --root &lt;项目根&gt; snapshot &gt; /tmp/project.snapshot.json</code>（建议重定向到业务仓外的临时文件）</p>
+    <div id="import-errors" class="import-errors" aria-live="polite"></div>
+  </section>
+
+  <!-- 项目切换：同名项目 / 相同工单 ID 各自独立，按导入文件区分 -->
+  <nav id="project-tabs" class="project-tabs" aria-label="已导入项目" hidden></nav>
+
+  <!-- 初始空态 -->
+  <section id="empty-state" class="empty-state">
+    <h2>尚未导入快照</h2>
+    <p>先在目标项目根运行 <code>snapshot</code> 导出 v1 JSON，再回到这里选择文件。支持一次选择多份快照，看板按文件区分项目。</p>
+  </section>
+
+  <!-- 项目看板 -->
+  <main id="board" hidden>
+    <section class="project-meta" aria-label="项目信息">
+      <h2 id="project-name"></h2>
+      <dl class="meta-grid">
+        <dt>队列来源</dt><dd id="project-queue-path"></dd>
+        <dt>快照时间</dt><dd id="project-generated-at"></dd>
+        <dt>导入文件</dt><dd id="project-file-name"></dd>
+        <dt>任务总数</dt><dd id="project-task-count"></dd>
+      </dl>
+      <div id="project-warnings" class="warnings" hidden></div>
+    </section>
+
+    <!-- 推荐区：独立于列表筛选，点击推荐工单打开详情 -->
+    <section class="next-card" aria-label="CLI 推荐项">
+      <h2>CLI 推荐项</h2>
+      <div id="next-body"></div>
+    </section>
+
+    <!-- 状态计数 + 筛选 -->
+    <section class="filter-zone" aria-label="状态计数与筛选">
+      <h2>工单列表</h2>
+      <div id="status-counts" class="status-counts" role="group" aria-label="按状态筛选（点击计数）"></div>
+      <div class="filter-controls">
+        <label for="filter-status">状态</label>
+        <select id="filter-status"></select>
+        <label for="filter-keyword">关键词</label>
+        <input id="filter-keyword" type="search" placeholder="工单 ID 或摘要关键词">
+        <button id="filter-clear" type="button">清除筛选</button>
+      </div>
+      <div id="task-list" class="task-list" aria-live="polite"></div>
+    </section>
+
+    <!-- 任务详情与交接 -->
+    <section id="task-detail" class="task-detail" hidden aria-label="任务详情">
+      <h2 id="detail-title"></h2>
+      <div class="detail-grid">
+        <section class="detail-block">
+          <h3>基本信息</h3>
+          <dl id="detail-facts" class="meta-grid"></dl>
+          <div id="detail-markers"></div>
+          <div id="detail-diagnostics"></div>
+          <p id="detail-blocker" class="blocker-text"></p>
+        </section>
+        <section class="detail-block">
+          <h3>来源定位</h3>
+          <dl id="detail-source" class="meta-grid"></dl>
+        </section>
+        <section class="detail-block">
+          <h3>直接依赖（一层，不递归展开）</h3>
+          <div id="detail-deps" class="dep-zone"></div>
+        </section>
+        <section class="detail-block">
+          <h3>交接</h3>
+          <div id="detail-handoff"></div>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <!-- 使用说明 -->
+  <details class="usage" aria-label="使用说明">
+    <summary>使用说明与状态口径</summary>
+    <div class="usage-body">
+      <h3>如何生成并导入快照</h3>
+      <ol>
+        <li>在目标项目根（或用 <code>--root</code> 指定）运行：<code>node /path/to/ai-harness/harness.ts snapshot</code>，stdout 会输出一个 v1 JSON 对象。</li>
+        <li>重定向保存为文件（建议放业务仓外的临时目录）：<code>snapshot &gt; /tmp/project.snapshot.json</code>。</li>
+        <li>回到本页选择该文件；可一次多选，按导入文件区分项目，同名项目与相同工单 ID 互不影响。</li>
+      </ol>
+      <h3>状态口径（与 CLI 一致）</h3>
+      <ul>
+        <li><strong>可执行</strong>：状态属于可执行组且直接依赖全部完成（<code>queueReady</code>）。</li>
+        <li><strong>待授权</strong>：未获用户批准的任务，永不推荐，只展示解释。</li>
+        <li><strong>依赖阻塞</strong>：依赖未完成、缺失或依赖字段异常导致 <code>queueReady</code> 为假。</li>
+        <li><strong>文件缺失</strong>：任务文档不存在（<code>document.exists=false</code>），独立于队列就绪判定。</li>
+        <li>队列来源或文档路径为 <code>null</code> 时显示「路径不可用」（超出项目根，无法以根内相对路径表示）。</li>
+      </ul>
+      <h3>交接短句口径</h3>
+      <ul>
+        <li>执行交接：队列就绪且任务文档存在的任务提供；审查交接：待审查且任务文档存在的任务提供。</li>
+        <li>复制内容为「项目名 + 任务 ID + 交接动作」的纯文本。快照只是当时的读数，请回到对应项目用 CLI（<code>harness task &lt;ID&gt;</code>）实时核对后再领取。</li>
+        <li>剪贴板不可用时（如非安全上下文），会展示可手动选中的文本。</li>
+      </ul>
+      <h3>错误与空态</h3>
+      <ul>
+        <li>导入失败逐文件显示文件名与原因（JSON 解析错误 / 未知 schema 版本 / 字段缺失），已导入项目保持原快照时间不受影响。</li>
+        <li>合法空队列、无推荐、筛选无匹配分别以独立文案呈现；所有外部文本按纯文本渲染，不做任何标记解析。</li>
+      </ul>
+      <p>本页面为纯静态文件，无网络请求，可离线打开；不读取、不写入任何其他文件。</p>
+    </div>
+  </details>
+
+  <footer class="site-footer">
+    <p>harness viewer · 只读看板 · 队列是唯一状态事实源，状态流转只能由人工完成</p>
+  </footer>
+
+  <script src="./app.js"></script>
+</body>
+</html>
