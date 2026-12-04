@@ -90,6 +90,20 @@ test('配置非法 JSON → CONFIG_INVALID', () => {
   }
 });
 
+test('priorityPattern 必须有捕获组，也支持命名捕获组', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'harness-priority-'));
+  try {
+    const file = join(dir, 'harness.config.json');
+    writeFileSync(file, JSON.stringify({ priorityPattern: '^P(?:[0-9]+)$' }));
+    assert.throws(() => loadConfig({ root: dir }), { code: 'CONFIG_INVALID', message: /priorityPattern.*捕获组/ });
+    const priorityPattern = '^P(?<rank>[0-9]+)$';
+    writeFileSync(file, JSON.stringify({ priorityPattern }));
+    assert.equal(loadConfig({ root: dir }).priorityPattern, priorityPattern);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('状态集越界：known 外的状态 → CONFIG_INVALID（新增状态必须登记 known）', () => {
   const dir = mkdtempSync(join(tmpdir(), 'harness-st-'));
   try {

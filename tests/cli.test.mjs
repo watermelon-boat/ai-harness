@@ -23,6 +23,13 @@ test('--help 退出码 0 且含五命令', () => {
   for (const cmd of ['status', 'next', 'task', 'prompt', 'review']) assert.ok(r.out.includes(cmd));
 });
 
+test('--version / -v 与 package.json 版本一致', () => {
+  const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+  for (const flag of ['--version', '-v']) {
+    assert.deepEqual(cli([flag]), { code: 0, out: `harness ${pkg.version}\n`, err: '' });
+  }
+});
+
 test('package.json test 脚本用 glob 形式，不得以裸目录参数结尾（P2-1 回归）', () => {
   const pkg = JSON.parse(readFileSync(fileURLToPath(new URL('../package.json', import.meta.url)), 'utf8'));
   const script = pkg.scripts?.test;

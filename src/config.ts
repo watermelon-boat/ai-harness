@@ -518,6 +518,15 @@ function readConfigFile(file: string, root: string): HarnessConfig {
       throw new HarnessError('CONFIG_INVALID', `${where}：${key} 必须是字符串`);
     }
   }
+  const priorityPattern = parsed.priorityPattern ?? DEFAULT_CONFIG.priorityPattern;
+  if (typeof priorityPattern !== 'string') {
+    throw new HarnessError('CONFIG_INVALID', `${where}：priorityPattern 必须是字符串`);
+  }
+  const priorityRe = safeRegExp(priorityPattern, 'priorityPattern');
+  // 空分支保证探测能匹配，同时保留原表达式的捕获组。
+  if (new RegExp(`(?:${priorityRe.source})|`).exec('')?.length === 1) {
+    throw new HarnessError('CONFIG_INVALID', `${where}：priorityPattern 必须提供捕获组，第 1 组用于提取数字优先级`);
+  }
   const statuses = validateStatuses((parsed.statuses ?? {}) as Partial<StatusRules>, where);
   const providers = validateProviders(parsed.providers, where);
   const modelRouting = validateModelRouting(parsed.modelRouting, providers, where);
@@ -530,7 +539,7 @@ function readConfigFile(file: string, root: string): HarnessConfig {
     workflowDoc: (parsed.workflowDoc as string | undefined) ?? DEFAULT_CONFIG.workflowDoc,
     templateDoc: (parsed.templateDoc as string | undefined) ?? DEFAULT_CONFIG.templateDoc,
     idPattern: (parsed.idPattern as string | undefined) ?? DEFAULT_CONFIG.idPattern,
-    priorityPattern: (parsed.priorityPattern as string | undefined) ?? DEFAULT_CONFIG.priorityPattern,
+    priorityPattern,
     statuses,
     repoDirs,
     providers,

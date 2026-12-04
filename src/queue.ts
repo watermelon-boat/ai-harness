@@ -134,9 +134,10 @@ export function parseQueue(text: string, sourcePath: string, cfg: HarnessConfig)
   const prioRe = safeRegExp(cfg.priorityPattern, 'priorityPattern');
   const tasks: TaskRow[] = [];
   const seen = new Set<string>();
-  for (let i = headerIdx + 2; i < lines.length; i++) {
+  let tableEnd = headerIdx + 2;
+  for (; tableEnd < lines.length && lines[tableEnd].startsWith('|'); tableEnd++) {
+    const i = tableEnd;
     const line = lines[i];
-    if (!line.startsWith('|')) break; // 表格结束
     if (isSeparatorRow(line)) continue;
     const cells = splitRow(line);
     const at = (col: number): string => (col >= 0 && col < cells.length ? cells[col] : '');
@@ -153,6 +154,10 @@ export function parseQueue(text: string, sourcePath: string, cfg: HarnessConfig)
     seen.add(id);
     const prioRaw = at(prioCol);
     const prioMatch = prioRaw.match(prioRe);
+    const priorityRank = prioMatch ? Number(prioMatch[1]?.trim() || NaN) : 99;
+    if (!Number.isFinite(priorityRank)) {
+      throw new HarnessError('CONFIG_INVALID', `任务队列 ${sourcePath} 第 ${i + 1} 行（${id}）：priorityPattern 第 1 个捕获组须提取有限数字`);
+    }
     const depRes = parseDeps(at(depCol), idRe);
     // 依赖字段异常：带行号告警 + 挂到行上（依赖闸门据此拒绝推荐/提示词，P2-4）。
     let depParseError: string | null = null;
@@ -166,7 +171,7 @@ export function parseQueue(text: string, sourcePath: string, cfg: HarnessConfig)
     tasks.push({
       id,
       priority: prioRaw,
-      priorityRank: prioMatch ? Number(prioMatch[1]) : 99,
+      priorityRank,
       role: at(roleCol),
       status: normalizeStatus(at(statusCol)),
       statusRaw: at(statusCol),
@@ -177,6 +182,7 @@ export function parseQueue(text: string, sourcePath: string, cfg: HarnessConfig)
       queueLine: i + 1,
     });
   }
+
   if (tasks.length === 0) {
     warnings.push('队列表已找到，但没有任何合法任务行');
   }
@@ -185,14 +191,23 @@ export function parseQueue(text: string, sourcePath: string, cfg: HarnessConfig)
   const before = lines.slice(0, headerIdx);
   const titleLine = before.find((l) => /^#\s+/.test(l)) ?? null;
   const intro = before.filter((l) => l.trim() !== '' && !l.startsWith('#'));
-  const afterIdx = (() => {
-    let last = headerIdx + 1;
-    for (let i = headerIdx + 2; i < lines.length; i++) {
-      if (lines[i].startsWith('|')) last = i;
-      else if (lines[i].trim() !== '') break;
+  let afterIdx = tableEnd - 1;
+  let inAppendixTable = false;
+  for (let i = tableEnd; i < lines.length; i++) {
+    const line = lines[i];
+    if (line.trim() === '') continue;
+    if (!line.startsWith('|')) break;
+    if (!inAppendixTable && !isSeparatorRow(lines[i + 1] ?? '')) {
+      // 空行后的无表头任务行意味着队列被截断。
+      const id = splitRow(line)[idCol];
+      if (id && idRe.test(id)) {
+        throw new HarnessError('QUEUE_PARSE', `任务队列 ${sourcePath} 第 ${tableEnd + 1} 行的空行截断了队列表，第 ${i + 1} 行（${id}）未被纳入。请删除表内空行后重试。`);
+      }
+    } else {
+      inAppendixTable = true;
     }
-    return last;
-  })();
+    afterIdx = i;
+  }
   const footer = lines.slice(afterIdx + 1).filter((l) => l.trim() !== '');
 
   return { title: titleLine ? titleLine.replace(/^#\s+/, '') : null, intro, footer, tasks, warnings, sourcePath };

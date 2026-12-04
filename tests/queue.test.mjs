@@ -144,3 +144,25 @@ test('parseQueue：表格只有表头 → 空表警告', () => {
   assert.equal(doc.tasks.length, 0);
   assert.ok(doc.warnings.some((w) => w.includes('没有任何合法任务行')));
 });
+
+test('parseQueue：匹配优先级但首个捕获组为空或非数字时拒绝配置', () => {
+  for (const priorityPattern of ['^P(?:([0-9]+)X|[0-9]+)$', '^(P[0-9]+)$']) {
+    assert.throws(() => parseQueue(SAMPLE, '/tmp/BOARD.md', { ...cfg, priorityPattern }), {
+      code: 'CONFIG_INVALID', message: /T-001.*priorityPattern/,
+    });
+  }
+});
+
+test('parseQueue：队列表内空行导致遗漏任务时报告空行与遗漏项', () => {
+  const interrupted = SAMPLE.replace('\n| T-002', '\n \n\n| T-002');
+  assert.throws(() => parseQueue(interrupted, '/tmp/BOARD.md', cfg), {
+    code: 'QUEUE_PARSE', message: /第 8 行.*空行.*第 10 行（T-002）/,
+  });
+});
+
+test('parseQueue：空行后的独立附表不会当作队列残片', () => {
+  const withAppendix = SAMPLE.replace('表尾说明。', '| ID | 状态 |\n|---|---|\n| T-003 | proposed |\n\n表尾说明。');
+  const doc = parseQueue(withAppendix, '/tmp/BOARD.md', cfg);
+  assert.deepEqual(doc.tasks.map((task) => task.id), ['T-001', 'T-002']);
+  assert.deepEqual(doc.footer, ['表尾说明。']);
+});
