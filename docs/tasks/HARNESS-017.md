@@ -44,3 +44,15 @@ node harness.ts --root /path/to/local/project snapshot > /tmp/project.snapshot.j
 ## 回传
 
 提交本地 commit 和实际 SHA。回传实现范围、JSON 示例、测试和两项目对照结果。保留一份可用于 HARNESS-018 的 `mini` 快照生成命令。验收到此批为止。
+
+## GPT 验收 · 2026-12-04
+
+- 候选：`6de3ff692b1c35a8ed9a1978dd09b0a9fb1dad4a`，v0.3.2。
+- 结论：`changes_requested`。路径字段需准确定位来源后，HARNESS-018 才能按 v1 契约开工。
+- Node 22.20.0 独立复跑，177/177 通过，类型检查通过。与 `3dbcc48` 对照，语林和喵懂的原七命令输出在去除提示词时间戳行后逐字节一致。语林 16 项、推荐 `FLOW-012`，喵懂 42 项、推荐 `FEEDING-UX-001`，均和 `snapshot` 一致。真实通道 `--run` 仍返回 `DISPATCH_EXEC_NOT_OPEN`。
+
+### 返修要求
+
+1. **P2 · 来源路径被改写。** 在 macOS 给测试项目创建一个文件名含反斜杠的队列文件，配置指向该真实文件。`snapshot` 成功，但当前 `toRootRelativePath` 把文件名中的反斜杠改成目录分隔符，输出会指到另一位置。使用平台的真实路径分隔符处理路径。无法以 v1 契约无损表示时，输出 `null`。补一个 CLI 回归，验证这类文件不会被投影为其他路径。
+2. **P3 · 版本元数据未同步。** `package.json` 和 CLI 已是 `0.3.2`，`package-lock.json` 的顶层版本和 `packages[""]` 仍为 `0.3.1`。将这两处与包版本同步。
+3. **P3 · 示例与真实夹具不一致。** README 的 `mini` 节选把队列路径、任务文档路径和行号写成了其他值。用实际 `snapshot` 生成的节选校准示例。HARNESS-018 演示直接使用完整导出，保留依赖工单和备选项。
