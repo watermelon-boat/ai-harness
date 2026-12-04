@@ -22,7 +22,7 @@
 | `src/adapters.ts` | 统一 Provider Adapter 接口（buildPlan/execute；本轮仅 MockAdapter 实现 execute） |
 | `src/render.ts` | 终端渲染（status/next/task/providers/dispatch 文案） |
 | `src/types.ts` | 全部类型定义 |
-| `tests/*.test.mjs` | 163 用例 8 组（config/queue/model/prompt/cli/provider/hardening/decouple）+ fixtures（mini=合法最小仓库 / locked=配置硬化场景） |
+| `tests/*.test.mjs` | 168 用例 8 组（config/queue/model/prompt/cli/provider/hardening/decouple）+ fixtures（mini=合法最小仓库 / locked=配置硬化场景） |
 | `templates/` | 使用方项目配置模板（`harness.config.example.json`） |
 | `docs/tasks/` | harness 自身任务沿革与验收报告（HARNESS-001~…，拆分时自 yuwen-game 随迁） |
 
@@ -42,19 +42,19 @@
    - 这些锚点保护的是「授权决策只能由人工在队列作出」——任何「让配置更灵活」的重构都不得放松它们。
 7. **源码零业务预设**：`src/*.ts` + `harness.ts` 不出现任何使用方项目的名称/目录/依赖/产品术语（`tests/decouple.test.mjs` 守门）。使用方专属布局一律走其仓库根 `harness.config.json`。新增功能先问「这是 harness 的还是某个使用方的」——后者不进本仓库源码。
 8. **运行时零 npm 依赖**：`dependencies` 恒空；新增 devDependencies 仅限构建/类型检查用途，且须评估锁文件影响。Node 最低版本 ≥ 22.18（原生 TS 剥离）不变。
-9. **与首个使用方并存期的双端纪律**：yuwen-game 的 `tools/harness/` 在其退役前仍是线上在用副本——**bug 修复默认两端同步**（或在使用方仓库修复后同步回本仓库），并保持「同一队列六命令输出逐字节一致（prompt 类仅时间戳行差异）」的兼容口径。退役（删除使用方仓库内副本）属独立任务，须用户批准。
-10. **测试纪律**：改动 src/ 或 tests/ 后必跑 `npm test`（163 用例全绿）+ `npm run typecheck`；test 脚本保持 `tests/*.test.mjs` **glob 形式**（裸目录参数在 Node 22 会 MODULE_NOT_FOUND，P2-1 实录）；权限/授权相关的任何改动必须同时补 hardening/provider 测试锚。
+9. **使用方接入纪律**：使用方保留项目配置、任务队列及研发规范，CLI 源码在本工程维护。语林旧版的本地退役、最终双端一致性与归档见 HARNESS-015。改动输入边界或命令行为时，在可用的真实使用方仓库复跑相关命令。
+10. **测试纪律**：改动 src/ 或 tests/ 后必跑 `npm test` + `npm run typecheck`；test 脚本保持 `tests/*.test.mjs` **glob 形式**（裸目录参数在 Node 22 会 MODULE_NOT_FOUND，P2-1 实录）；权限/授权相关的任何改动必须同时补 hardening/provider 测试锚。
 
 ## 验证纪律（每次改动必跑）
 
 ```bash
 npm install --no-audit --no-fund    # 首次 / 锁文件变更后
-npm test                            # 163 用例全绿（node --test tests/*.test.mjs）
+npm test                            # node --test tests/*.test.mjs
 npm run typecheck                   # 本地 typescript，exit 0
 
 # 跨仓库行为核对（使用方仓库在位时）：
-node harness.ts --root <使用方仓库根> status|next|task <ID>|review <ID>|providers|dispatch <ID>
-# 期望：与使用方仓库内旧副本同命令输出一致（prompt 类仅「只读生成于 <时间戳>」行差异）
+node harness.ts --root <使用方仓库根> status|next|task <ID>|prompt <ID>|review <ID>|providers|dispatch <ID>
+# 期望：七命令读取该项目配置与队列，行为符合任务状态、依赖和授权规则。
 ```
 
 ## 任务与协作纪律
@@ -63,4 +63,4 @@ node harness.ts --root <使用方仓库根> status|next|task <ID>|review <ID>|pr
 - 大批次会静默失败的历史教训沿用使用方仓库纪律：复杂任务拆 ≤4 个改动点的批次，逐批执行、逐批验证、逐批报告；报告可疑先用 `git status` 核实。
 - 提交纪律：本仓库**无远程**——commit 即本地存档点，不推送、不部署；版本号随用户可见的行为变更递增（package.json `version`）。
 
-*最后更新：2026-12-03（HARNESS-013 独立工程拆分批）*
+*最后更新：2026-12-04（HARNESS-015 语林旧入口退役，HARNESS-016 队列解析硬化）*

@@ -154,7 +154,7 @@ harness 错误 [TASK_NOT_AUTHORIZED]：FLOW-004 状态为 proposed（待授权�
 ```bash
 cd /path/to/ai-harness
 npm install --no-audit --no-fund   # 首次：装本地 devDependencies（typecheck 用）
-npm test                           # 或：node --test tests/*.test.mjs（163 用例，8 组：config/queue/model/prompt/cli/provider/hardening/decouple）
+npm test                           # 或：node --test tests/*.test.mjs（168 用例，8 组：config/queue/model/prompt/cli/provider/hardening/decouple）
 npm run typecheck                  # 本地 typescript（零运行时依赖不变）
 ```
 
@@ -172,13 +172,15 @@ HARNESS-012 完成**源码级解耦**并通过 GPT 验收后，HARNESS-013 按�
 - **源码零业务预设**：`src/*.ts` + `harness.ts` 不出现任何使用方项目的目录/依赖/产品术语（`tests/decouple.test.mjs` 守门）；项目专属布局全部经使用方仓库根 `harness.config.json` 提供（`project` 缺省 = 根目录名；`repoDirs` 追加项目专属证据目录）。
 - **工具链自持**：`npm run typecheck` 用本地 devDependencies（`typescript` + `@types/node`）；**运行时零依赖不变**（纯 Node 原生能力 + TS 直跑）。
 - **入口中立**：CLI 文案与渲染指引走 bin 形态（`harness prompt <ID>`），不含 harness 在任何仓库内的物理路径。
-- **复制而非移动**（本轮约束）：首个使用方仓库（yuwen-game）的 `tools/harness/` 原样保留，待独立工程验收通过后另行执行旧版退役；退役前 bug 修复须两端同步（见 `AGENTS.md` 红线）。
+- **拆分和入口切换分批完成**：HARNESS-013 先复制源码，HARNESS-015 在最后一次双端对照后完成语林旧入口的本地退役，见 [验收记录](docs/tasks/HARNESS-015.md)。
 - **兼容性锚定**：HARNESS-012 已以使用方仓库为对照做六命令逐字节 diff（prompt 类仅时间戳行差异）；HARNESS-013 以 `--root` 指向使用方仓库复核七命令行为（见 `docs/tasks/HARNESS-013.md`）。
-- **历史沿革随迁**：harness 自身任务文档（HARNESS-001~012）复制至 `docs/tasks/`；使用方仓库内的原稿在退役前仍为其中正在流转任务的登记处。
+- **历史沿革随迁**：harness 自身任务文档（HARNESS-001~012）复制至 `docs/tasks/`。跨项目业务任务仍在各使用方队列登记。
 
 ## 已知限制（M4 口径）
 
 - 队列表单元格内不可含未转义的 `|`（转义 `\|` 可用）。
+- 队列表内须连续排布工单行。遇到空行隔开的无表头工单时，CLI 报行号，移除表内空行后可继续使用。
+- `priorityPattern` 的第一个捕获组须提取有限数字，例如 `^P([0-9]+)$`。未匹配的优先级按默认排序值 `99` 处理。
 - 状态机只看队列+直接依赖；不做传递依赖深度推导（直接依赖的 accepted 判定已覆盖协议「依赖已完成」口径）。
 - `prompt` 不包含模型私有的会话注入（AGENTS.md 等由应用自行读取；提示词内已提醒）。
 - 证据索引为启发式提取：链接全收；反引号/裸文本命中的**缺失**项须像仓库路径（已知顶层目录或带扩展名）才保留，文档内简写引用可能误报缺失——标注供审查者核对，不作为事实断言。
