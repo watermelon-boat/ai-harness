@@ -1,7 +1,7 @@
 // HARNESS-017：可视化协作台 JSON 快照（v1 契约）投影。
 // 严格字段白名单：仅投影现有只读视图与推荐结果，不附加原始配置、任务全文、提示词、调度命令或环境变量。
 
-import { isAbsolute, relative, resolve } from 'node:path';
+import { isAbsolute, relative, resolve, sep } from 'node:path';
 import { isActionable, nextAction } from './model.ts';
 import type {
   HarnessConfig,
@@ -16,7 +16,7 @@ import type {
 
 /**
  * 将路径规范为项目根内相对路径（统一使用 `/` 分隔符）；
- * 若路径位于项目根外或无法表示为根内相对路径，返回 null。
+ * 若路径位于项目根外，或含无法按 `/` 分隔约定无损表示的字面反斜杠（如 POSIX 文件名中的 `\`），返回 null。
  */
 export function toRootRelativePath(root: string, targetPath: string): string | null {
   const absRoot = resolve(root);
@@ -25,7 +25,13 @@ export function toRootRelativePath(root: string, targetPath: string): string | n
   if (!rel || rel === '..' || rel.startsWith('../') || rel.startsWith('..\\') || isAbsolute(rel)) {
     return null;
   }
-  return rel.replaceAll('\\', '/');
+  // 只把平台真实路径分隔符（win32 的 `\`）归一为 `/`；
+  // POSIX 文件名允许字面 `\`，改写会让快照指到另一位置——此时按契约返回 null。
+  const normalized = rel.replaceAll(sep, '/');
+  if (normalized.includes('\\')) {
+    return null;
+  }
+  return normalized;
 }
 
 function projectDiagnosticCodes(view: TaskView): SnapshotDiagnosticCode[] {

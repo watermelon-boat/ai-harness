@@ -71,7 +71,7 @@ JSON 示例（节选）：
 {
   "schemaVersion": 1,
   "generatedAt": "2026-12-04T00:00:00.000Z",
-  "project": { "name": "mini", "queuePath": "TASK_QUEUE.md" },
+  "project": { "name": "mini", "queuePath": "queue/BOARD.md" },
   "tasks": [
     {
       "id": "T-002",
@@ -79,15 +79,15 @@ JSON 示例（节选）：
       "statusRaw": "ready",
       "category": "executable",
       "priority": "P0",
-      "role": "GLM-5.3 Flash / ZCode",
+      "role": "GLM Flash / ZCode",
       "summary": "可执行任务",
-      "queueLine": 6,
+      "queueLine": 9,
       "queueReady": true,
       "blocker": null,
       "dependencies": [
         { "id": "T-001", "status": "accepted", "category": "done", "ok": true, "missing": false }
       ],
-      "document": { "path": "tasks/T-002.md", "exists": true, "statusConflict": false },
+      "document": { "path": "cards/T-002.md", "exists": true, "statusConflict": false },
       "diagnosticCodes": []
     }
   ],
@@ -99,11 +99,14 @@ JSON 示例（节选）：
       "model": "GLM-5.3 Flash",
       "app": "ZCode",
       "kind": "exec",
-      "duty": "常规页面/组件/样式/脚本实现"
+      "duty": "明确范围的常规工程任务"
     },
     "alternativeIds": ["T-009"]
   },
-  "warnings": []
+  "warnings": [
+    "第 17 行（T-010）依赖字段含不符合 idPattern（^T-[0-9]{3}$）的疑似任务 ID：t-002——已忽略且不推荐执行，请人工核对",
+    "第 18 行（T-011）依赖单元格「见备注（纯散文）」未解析出任何任务 ID——按无依赖处理且不推荐执行，请人工核对"
+  ]
 }
 ```
 

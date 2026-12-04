@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { toRootRelativePath } from '../src/snapshot.ts';
 
@@ -205,6 +205,61 @@ test('toRootRelativePath：根内路径统一 /，根外路径返回 null', () =
   assert.equal(toRootRelativePath('/tmp/proj', '../outside.md'), null);
   assert.equal(toRootRelativePath('/tmp/proj', '/tmp/other/file.md'), null);
   assert.equal(toRootRelativePath('/tmp/proj', '/tmp/proj'), null);
+});
+
+test('toRootRelativePath：字面反斜杠不投影为其他路径（HARNESS-017 返修）', () => {
+  // POSIX 文件名允许字面 `\`：它不是分隔符，无法无损映射到 `/` 约定 → null；
+  // win32 上 `\` 恰是平台分隔符 → 正常归一为 `/`。
+  if (sep === '/') {
+    assert.equal(toRootRelativePath('/tmp/proj', 'cards\\T-001.md'), null);
+    assert.equal(toRootRelativePath('/tmp/proj', 'TASK\\QUEUE.md'), null);
+  } else {
+    assert.equal(toRootRelativePath('C:/proj', 'cards\\T-001.md'), 'cards/T-001.md');
+  }
+});
+
+test('snapshot：文件名含字面反斜杠的来源不会被投影为其他路径（HARNESS-017 返修）', () => {
+  const dir = makeTempDir('harness-snap-bslash-');
+  try {
+    writeFileSync(
+      join(dir, 'harness.config.json'),
+      JSON.stringify({
+        project: 'bslash',
+        queuePath: 'TASK\\QUEUE.md',
+        tasksDir: 'cards\\special',
+        idPattern: '^T-[0-9]{3}$',
+      }),
+    );
+    // POSIX：`\` 是文件名字面字符，真实来源是单个文件；win32：`\` 即分隔符，写入路径与配置一致。
+    writeFileSync(
+      join(dir, 'TASK\\QUEUE.md'),
+      [
+        '# 队列',
+        '',
+        '| ID | 优先级 | 角色 / 应用 | 状态 | 依赖 | 任务 / 产出 |',
+        '| --- | --- | --- | --- | --- | --- |',
+        '| T-002 | P0 | GLM-5.3 / ZCode | ready | 无 | 反斜杠路径任务 |',
+        '',
+      ].join('\n'),
+    );
+    const res = runCli(['--root', dir, 'snapshot']);
+    assert.equal(res.status, 0, res.stderr);
+    assert.equal(res.stderr, '');
+    const snap = JSON.parse(res.stdout);
+    assert.equal(snap.tasks.length, 1);
+    if (sep === '/') {
+      // 无法按 v1 契约无损表示 → null，而不是改写成 TASK/QUEUE.md 等其他位置
+      assert.equal(snap.project.queuePath, null);
+      assert.equal(snap.tasks[0].document.path, null);
+      assert.ok(!res.stdout.includes('TASK/QUEUE.md'), '不得出现被改写的队列路径');
+      assert.ok(!res.stdout.includes('cards/special/T-002.md'), '不得出现被改写的文档路径');
+    } else {
+      assert.equal(snap.project.queuePath, 'TASK/QUEUE.md');
+      assert.equal(snap.tasks[0].document.path, 'cards/special/T-002.md');
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test('snapshot 错误契约：队列缺失、断表、非法配置、位置参数与禁用参数均 exit 1 且 stdout 为空', () => {
