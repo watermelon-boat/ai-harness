@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, sep } from 'node:path';
+import { dirname, join, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { toRootRelativePath } from '../src/snapshot.ts';
 
@@ -231,8 +231,10 @@ test('snapshot：文件名含字面反斜杠的来源不会被投影为其他路
       }),
     );
     // POSIX：`\` 是文件名字面字符，真实来源是单个文件；win32：`\` 即分隔符，写入路径与配置一致。
+    const queueFile = join(dir, 'TASK\\QUEUE.md');
+    mkdirSync(dirname(queueFile), { recursive: true });
     writeFileSync(
-      join(dir, 'TASK\\QUEUE.md'),
+      queueFile,
       [
         '# 队列',
         '',
