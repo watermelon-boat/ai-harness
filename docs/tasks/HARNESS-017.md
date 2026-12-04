@@ -56,3 +56,11 @@ node harness.ts --root /path/to/local/project snapshot > /tmp/project.snapshot.j
 1. **P2 · 来源路径被改写。** 在 macOS 给测试项目创建一个文件名含反斜杠的队列文件，配置指向该真实文件。`snapshot` 成功，但当前 `toRootRelativePath` 把文件名中的反斜杠改成目录分隔符，输出会指到另一位置。使用平台的真实路径分隔符处理路径。无法以 v1 契约无损表示时，输出 `null`。补一个 CLI 回归，验证这类文件不会被投影为其他路径。
 2. **P3 · 版本元数据未同步。** `package.json` 和 CLI 已是 `0.3.2`，`package-lock.json` 的顶层版本和 `packages[""]` 仍为 `0.3.1`。将这两处与包版本同步。
 3. **P3 · 示例与真实夹具不一致。** README 的 `mini` 节选把队列路径、任务文档路径和行号写成了其他值。用实际 `snapshot` 生成的节选校准示例。HARNESS-018 演示直接使用完整导出，保留依赖工单和备选项。
+
+## 返修回传 · 2026-12-04
+
+- 候选：`f86d760`（返修批次）。版本维持 v0.3.2，返修不改变 v1 契约与用户可见命令行为。
+- P2：`toRootRelativePath` 改为只把平台真实路径分隔符（win32 的 `\`）归一为 `/`；POSIX 文件名中的字面 `\` 不再被改写成目录分隔符，无法按 v1 契约无损表示时返回 `null`。补单测与 CLI 回归各一条（含 win32 分支语义），macOS 实测队列文件 `BOARD\x.md` 快照成功且 `queuePath: null`，stdout 不含被改写的 `BOARD/x.md`。
+- P3：`package-lock.json` 顶层与 `packages[""]` 两处版本同步为 `0.3.2`。
+- P3：README `mini` 节选按实际导出校准——`queue/BOARD.md`、`cards/T-002.md`、`queueLine: 9`、`role`/`duty` 与 `warnings` 均取真实值，保留依赖工单与 `alternativeIds`。
+- 验证：`npm test` 179/179（较验收基线 +2），`npm run typecheck` exit 0。
