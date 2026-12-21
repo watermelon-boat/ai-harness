@@ -63,6 +63,6 @@ node harness.ts --root <使用方仓库根> status|next|task <ID>|prompt <ID>|re
 
 - harness 自身的任务/验收报告放 `docs/tasks/HARNESS-<NNN>.md`，编号顺延；沿用「状态登记与授权归用户/GPT，执行者不代行登记队列」的惯例（yuwen-game 队列仍是在飞跨项目任务的登记处）。
 - 大批次会静默失败的历史教训沿用使用方仓库纪律：复杂任务拆 ≤4 个改动点的批次，逐批执行、逐批验证、逐批报告；报告可疑先用 `git status` 核实。
-- 提交纪律：本仓库**无远程**——commit 即本地存档点，不推送、不部署；版本号随用户可见的行为变更递增（package.json `version`）。
+- 提交纪律：远程为私有存档 `github.com/watermelon-boat/ai-harness`（2026-12-21 建立）——commit 仍是本地存档点，推送需用户授权，不部署；版本号随用户可见的行为变更递增（package.json `version`）。
 
 *最后更新：2026-12-04（HARNESS-018 本地只读看板首版）*
