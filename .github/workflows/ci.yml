@@ -7,8 +7,8 @@ on:
 
 jobs:
   test:
-    # 用例探测真实 shell（/bin/sh 作业控制行为与 dash 不同），与开发环境一致用 macOS runner
-    runs-on: macos-latest
+
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

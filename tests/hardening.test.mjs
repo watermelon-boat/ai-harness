@@ -13,7 +13,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync, existsSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync, existsSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 
 import { loadConfig, DEFAULT_CONFIG, DEFAULT_PROVIDERS } from '../src/config.ts';
@@ -854,8 +854,13 @@ test('F2 复审批（R1-R5）· % 开头 command 加载期 CONFIG_INVALID；mode
 test('F2 复审批（R1-R5）· 实际首词语义探针：% 首位三 shell 进 fg 路径；引号仅 zsh 中和；参数位字面往返', () => {
   const run = (shell, snippet) =>
     spawnShell(shell, shell.endsWith('zsh') ? ['-f', '-c', snippet] : ['-c', snippet], { keepOut: true });
-  for (const shell of ['/bin/zsh', '/bin/bash', '/bin/sh']) {
-    if (!existsSync(shell)) continue;
+  // Linux CI 的 /bin/sh 常是 dash（无 job control：裸 %99999 走字面命令查找 127，而非 fg 的 "no job control"），
+  // 与 zsh/bash 语义不同；只有具备 job control 的 shell 才参与本探针。
+  const realSh = existsSync('/bin/sh') ? realpathSync('/bin/sh') : '';
+  const shells = ['/bin/zsh', '/bin/bash', '/bin/sh'].filter(
+    (s) => existsSync(s) && !(s === '/bin/sh' && /dash$/.test(realSh)),
+  );
+  for (const shell of shells) {
     const bare = run(shell, '%99999 dispatch A-001');
     assert.ok(
       bare.status === 1 && /no job control/.test(bare.err),
@@ -871,8 +876,7 @@ test('F2 复审批（R1-R5）· 实际首词语义探针：% 首位三 shell 进
     const q = run('/bin/zsh', "'%99999' dispatch A-001");
     assert.equal(q.status, 127, `zsh 引号应中和 job spec（127 字面查找），实际 ${q.status} err=${q.err.trim()}`);
   }
-  for (const shell of ['/bin/bash', '/bin/sh']) {
-    if (!existsSync(shell)) continue;
+  for (const shell of shells.filter((s) => s !== '/bin/zsh')) {
     const q = run(shell, "'%99999' dispatch A-001");
     assert.ok(
       q.status === 1 && /no job control/.test(q.err),
