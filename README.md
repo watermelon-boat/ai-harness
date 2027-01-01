@@ -7,7 +7,7 @@
 > `docs/tasks/HARNESS-001.md`（初版）、`HARNESS-003.md`（P2 定向修复）、`HARNESS-006.md`（M4 调度框架）、
 > `HARNESS-012.md`（通用化解耦）、`HARNESS-013.md`（独立工程拆分）；接入调查：`docs/tasks/HARNESS-005.md`。
 > 下文语林示例 = 首个使用方（first consumer）示范。
-> 仓库：私有远程 `github.com/watermelon-boat/ai-harness`（存档与多机同步用；推送需用户授权）。
+> 仓库：公开 `github.com/watermelon-boat/ai-harness`（MIT License，欢迎 issue / PR）。
 
 多模型协作**只读 CLI + 最小调度框架**：把「查任务 → 选模型 → 拼上下文 → 复制提示词」的人工循环压缩成五条命令，并以 `providers`/`dispatch` 把模型通道、授权状态与调度计划显式化。
 
